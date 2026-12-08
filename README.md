@@ -1,5 +1,8 @@
 # UI-автотесты для UI Testing Playground
 
+[![UI tests](https://github.com/CodeMaster91-hub/uitestingplayground-autotests/actions/workflows/tests.yml/badge.svg)](https://github.com/CodeMaster91-hub/uitestingplayground-autotests/actions/workflows/tests.yml)
+[![Allure Report](https://img.shields.io/badge/Allure-отчёт-orange)](https://codemaster91-hub.github.io/uitestingplayground-autotests/)
+
 Учебный проект автоматизации UI-тестирования на Python: сценарии для
 [UI Testing Playground](http://uitestingplayground.com) — сайта с типичными
 ловушками для автотестов.
@@ -58,7 +61,10 @@ pytest --browser firefox      # другой браузер (нужен playwrig
 allure serve allure-results
 ```
 
-или `view_report.bat`. В CI отчёт собирается на каждый прогон и лежит в
+или `view_report.bat`. Отчёт последнего прогона на `main`:
+**https://codemaster91-hub.github.io/uitestingplayground-autotests/**
+
+В CI отчёт собирается на каждый прогон и лежит в
 артефактах сборки; для ветки `main` он публикуется на GitHub Pages (в настройках
 репозитория: Settings → Pages → Source: GitHub Actions). К упавшему тесту
 прикладывается снимок страницы.
