@@ -1,67 +1,32 @@
-"""Pytest конфигурация и фикстуры."""
+"""Общие фикстуры.
 
+Браузер, контекст и страницу (`page`) даёт плагин pytest-playwright,
+адрес сайта — `base_url` из pytest.ini (переопределяется `--base-url`).
+"""
+
+import allure
 import pytest
-from playwright.sync_api import Browser, Page, Playwright, sync_playwright
-from config.settings import BROWSER, HEADLESS
+from playwright.sync_api import Page, expect
+
+TIMEOUT_MS = 10_000
+
+expect.set_options(timeout=TIMEOUT_MS)
 
 
-@pytest.fixture(scope="session")
-def playwright_instance() -> Playwright:
-    """Создание экземпляра Playwright для сессии.
-
-    Yields:
-        Экземпляр Playwright
-    """
-    with sync_playwright() as playwright:
-        yield playwright
+@pytest.fixture(autouse=True)
+def _default_timeout(page: Page) -> None:
+    page.set_default_timeout(TIMEOUT_MS)
 
 
-@pytest.fixture(scope="session")
-def browser(playwright_instance: Playwright) -> Browser:
-    """Создание экземпляра браузера для сессии.
-
-    Args:
-        playwright_instance: Экземпляр Playwright
-
-    Yields:
-        Экземпляр браузера
-    """
-    if BROWSER == "chromium":
-        browser = playwright_instance.chromium.launch(headless=HEADLESS)
-    elif BROWSER == "firefox":
-        browser = playwright_instance.firefox.launch(headless=HEADLESS)
-    elif BROWSER == "webkit":
-        browser = playwright_instance.webkit.launch(headless=HEADLESS)
-    else:
-        browser = playwright_instance.chromium.launch(headless=HEADLESS)
-
-    yield browser
-    browser.close()
-
-
-@pytest.fixture(scope="function")
-def page(browser: Browser) -> Page:
-    """Создание новой страницы для каждого теста.
-
-    Args:
-        browser: Экземпляр браузера
-
-    Yields:
-        Экземпляр страницы
-    """
-    context = browser.new_context()
-    page = context.new_page()
-    yield page
-    page.close()
-    context.close()
-
-
-@pytest.fixture(scope="session")
-def base_url() -> str:
-    """Предоставление базового URL для тестов.
-
-    Returns:
-        Базовый URL
-    """
-    from config.settings import BASE_URL
-    return BASE_URL
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
+    """При падении теста прикладывает к Allure-отчёту снимок страницы."""
+    outcome = yield
+    report = outcome.get_result()
+    page = item.funcargs.get("page") if hasattr(item, "funcargs") else None
+    if report.when == "call" and report.failed and page is not None:
+        try:
+            screenshot = page.screenshot(full_page=True)
+        except Exception:  # страница или браузер уже закрыты — снимок не нужен для прогона
+            return
+        allure.attach(screenshot, name="Снимок при падении", attachment_type=allure.attachment_type.PNG)
