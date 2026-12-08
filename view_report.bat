@@ -1,4 +1,6 @@
 @echo off
+cd /d "%~dp0"
+chcp 65001 >nul
 set ALLURE_RESULTS=allure-results
 set ALLURE_REPORT=allure-report
 
